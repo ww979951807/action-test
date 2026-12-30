@@ -1,0 +1,43 @@
+name: tunnel-demo
+on: workflow_dispatch
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: Start demo web service
+        run: |
+          mkdir -p site
+          cat > site/index.html <<'HTMLEOF'
+          <!doctype html>
+          <html><head><meta charset="utf-8"><title>Actions Tunnel Demo</title></head>
+          <body style="font-family:sans-serif;text-align:center;padding-top:100px">
+          <h1>This page is served from a GitHub Actions cloud Runner</h1>
+          <p>Started at: RUN_TIME</p>
+          <p>Job: RUN_ID / attempt RUN_ATTEMPT</p>
+          </body></html>
+          HTMLEOF
+          sed -i "s/RUN_TIME/$(date -u '+%Y-%m-%d %H:%M UTC')/; s/RUN_ID/${{ github.run_id }}/; s/RUN_ATTEMPT/${{ github.run_attempt }}/" site/index.html
+          cd site && nohup python3 -m http.server 8000 >/dev/null 2>&1 &
+          sleep 2
+          curl -s http://localhost:8000/ | head -3
+
+      - name: Install cloudflared and open tunnel
+        run: |
+          curl -sL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o cloudflared
+          chmod +x cloudflared
+          nohup ./cloudflared tunnel --no-autoupdate --url http://localhost:8000 > tunnel.log 2>&1 &
+          for i in $(seq 1 30); do
+            URL=$(grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" tunnel.log | head -1)
+            [ -n "$URL" ] && break
+            sleep 2
+          done
+          if [ -z "$URL" ]; then echo "tunnel failed"; cat tunnel.log; exit 1; fi
+          echo "TUNNEL_URL=$URL"
+          echo "Public URL: $URL"
+
+      - name: Keep alive for 1 hour
+        run: |
+          echo "Tunnel is live. Job will stay alive for 60 minutes."
+          sleep 3600
