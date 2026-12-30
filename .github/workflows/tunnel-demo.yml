@@ -29,13 +29,13 @@ jobs:
           chmod +x cloudflared
           nohup ./cloudflared tunnel --no-autoupdate --url http://localhost:8000 > tunnel.log 2>&1 &
           for i in $(seq 1 30); do
-            URL=$(grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" tunnel.log | head -1)
+            URL=$(grep -oE "https://[a-z0-9-]+[.]trycloudflare[.]com" tunnel.log | head -1)
             [ -n "$URL" ] && break
             sleep 2
           done
           if [ -z "$URL" ]; then echo "tunnel failed"; cat tunnel.log; exit 1; fi
-          echo "TUNNEL_URL=$URL"
           echo "Public URL: $URL"
+          echo "::notice title=TUNNEL-URL::$URL"
 
       - name: Keep alive for 1 hour
         run: |
