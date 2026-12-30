@@ -1,9 +1,6 @@
 name: tunnel-demo
 on: workflow_dispatch
 
-permissions:
-  contents: write
-
 jobs:
   demo:
     runs-on: ubuntu-latest
@@ -38,22 +35,7 @@ jobs:
           done
           if [ -z "$URL" ]; then echo "tunnel failed"; cat tunnel.log; exit 1; fi
           echo "Public URL: $URL"
-          echo "TUNNEL_URL=$URL" >> "$GITHUB_ENV"
-
-      - name: Publish URL to repo
-        continue-on-error: true
-        run: |
-          git clone --depth 1 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" repo
-          cd repo
-          echo "$TUNNEL_URL" > TUNNEL-URL.txt
-          git config user.name "actions-demo"
-          git config user.email "actions@github.com"
-          git add TUNNEL-URL.txt
-          git commit -m "publish tunnel url"
-          git push
 
       - name: Keep alive for 1 hour
-        if: always()
         run: |
-          echo "Tunnel is live: $TUNNEL_URL"
           sleep 3600
