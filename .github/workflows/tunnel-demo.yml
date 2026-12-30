@@ -41,8 +41,9 @@ jobs:
           echo "TUNNEL_URL=$URL" >> "$GITHUB_ENV"
 
       - name: Publish URL to repo
+        continue-on-error: true
         run: |
-          git clone --depth 1 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} repo"
+          git clone --depth 1 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" repo
           cd repo
           echo "$TUNNEL_URL" > TUNNEL-URL.txt
           git config user.name "actions-demo"
@@ -52,6 +53,7 @@ jobs:
           git push
 
       - name: Keep alive for 1 hour
+        if: always()
         run: |
           echo "Tunnel is live: $TUNNEL_URL"
           sleep 3600
