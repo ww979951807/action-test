@@ -44,8 +44,7 @@ jobs:
         run: |
           git clone --depth 1 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} repo"
           cd repo
-          printf '%s
-' "$TUNNEL_URL" > TUNNEL-URL.txt
+          echo "$TUNNEL_URL" > TUNNEL-URL.txt
           git config user.name "actions-demo"
           git config user.email "actions@github.com"
           git add TUNNEL-URL.txt
